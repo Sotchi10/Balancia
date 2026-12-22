@@ -2,141 +2,116 @@ import 'package:balancia/models/transaction.dart';
 import 'package:balancia/services/transaction_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Transaction createTransaction({
-  int id = 1,
-  String description = 'Groceries',
-  double amount = 200,
-}) {
+Transaction expense(int id, double amount, int categoryId, DateTime date) {
   return Transaction(
     id: id,
-    description: description,
+    description: 'Expense',
     amount: amount,
     type: TransactionType.expense,
-    categoryId: 10,
-    date: DateTime(2026, 11, 5),
+    categoryId: categoryId,
+    date: date,
   );
 }
 
 void main() {
   group('TransactionService', () {
-    group('addTransaction', () {
-      test('Adds a valid transaction', () {
-        final service = TransactionService();
-        service.addTransaction(createTransaction());
-
-        expect(service.getTransactions(), hasLength(1));
-        expect(service.getTransactions().first.description, 'Groceries');
-      });
-
-      test('Rejects duplicate IDs', () {
-        final service = TransactionService();
-        service.addTransaction(createTransaction());
-
-        expect(
-          () => service.addTransaction(createTransaction()),
-          throwsException,
-        );
-        expect(service.getTransactions(), hasLength(1));
-      });
-
-      test('Rejects zero or negative amounts', () {
-        final service = TransactionService();
-
-        expect(
-          () => service.addTransaction(createTransaction(amount: 0)),
-          throwsException,
-        );
-        expect(
-          () => service.addTransaction(createTransaction(id: 2, amount: -10)),
-          throwsException,
-        );
-        expect(service.getTransactions(), isEmpty);
-      });
-
-      test('Rejects an empty or whitespace-only description', () {
-        final service = TransactionService();
-
-        expect(
-          () => service.addTransaction(createTransaction(description: '')),
-          throwsException,
-        );
-        expect(
-          () => service.addTransaction(createTransaction(description: '   ')),
-          throwsException,
-        );
-        expect(service.getTransactions(), isEmpty);
-      });
-    });
-
-    group('addUnexpectedIncome', () {
-      test('Records and totals unexpected income for the selected month', () {
-        final service = TransactionService();
-
-        service.addUnexpectedIncome(
+    test('adds regular and unexpected income and expenses', () {
+      final service = TransactionService();
+      service.addTransaction(
+        Transaction(
           id: 1,
-          description: 'Freelance work',
-          amount: 100,
-          date: DateTime(2026, 11, 10),
-        );
-
-        final transaction = service.getTransactions().single;
-        expect(transaction.type, TransactionType.income);
-        expect(transaction.incomeSource, IncomeSource.unexpected);
-        expect(service.getUnexpectedIncome(11, 2026), 100);
-        expect(service.getUnexpectedIncome(12, 2026), 0);
-      });
+          description: 'Salary',
+          amount: 1000,
+          type: TransactionType.income,
+          date: DateTime(2026, 1, 1),
+        ),
+      );
+      service.addUnexpectedIncome(
+        id: 2,
+        description: 'Gift',
+        amount: 50,
+        date: DateTime(2026, 1, 3),
+      );
+      service.addTransaction(expense(3, 20, 1, DateTime(2026, 1, 4)));
+      expect(service.getTotalIncome(1, 2026), 1050);
+      expect(service.getUnexpectedIncome(1, 2026), 50);
+      expect(service.getTotalExpenses(1, 2026), 20);
+      expect(service.getTransactions(), hasLength(3));
     });
 
-    group('editTransaction', () {
-      test('Replaces an existing transaction', () {
-        final service = TransactionService();
-        service.addTransaction(createTransaction());
-
-        service.editTransaction(
-          createTransaction(description: 'Groceries', amount: 250),
+    test('rejects invalid IDs, amounts and descriptions', () {
+      final service = TransactionService();
+      expect(() {
+        service.addTransaction(expense(0, 10, 1, DateTime(2026, 1, 1)));
+      }, throwsException);
+      expect(() {
+        service.addTransaction(expense(1, 0, 1, DateTime(2026, 1, 1)));
+      }, throwsException);
+      expect(() {
+        service.addTransaction(expense(1, -1, 1, DateTime(2026, 1, 1)));
+      }, throwsException);
+      expect(() {
+        service.addTransaction(expense(1, 1.001, 1, DateTime(2026, 1, 1)));
+      }, throwsException);
+      expect(() {
+        service.addTransaction(
+          Transaction(
+            id: 1,
+            description: ' ',
+            amount: 10,
+            type: TransactionType.income,
+            date: DateTime(2026, 1, 1),
+          ),
         );
-
-        expect(service.getTransactions().first.description, 'Groceries');
-        expect(service.getTransactions().first.amount, 250);
-      });
-
-      test('Rejects a missing transaction', () {
-        final service = TransactionService();
-
-        expect(
-          () => service.editTransaction(createTransaction()),
-          throwsException,
-        );
-        expect(service.getTransactions(), isEmpty);
-      });
+      }, throwsException);
     });
 
-    group('deleteTransaction', () {
-      test('Removes an existing transaction', () {
-        final service = TransactionService();
-        service.addTransaction(createTransaction());
+    test('rejects duplicate IDs and missing or invalid expense categories', () {
+      final service = TransactionService();
+      service.addTransaction(expense(1, 10, 1, DateTime(2026, 1, 1)));
+      expect(() {
+        service.addTransaction(expense(1, 20, 1, DateTime(2026, 1, 1)));
+      }, throwsException);
+      expect(() {
+        service.addTransaction(
+          Transaction(
+            id: 2,
+            description: 'Missing category',
+            amount: 10,
+            type: TransactionType.expense,
+            date: DateTime(2026, 1, 1),
+          ),
+        );
+      }, throwsException);
+      expect(() {
+        service.addTransaction(expense(2, 10, 99, DateTime(2026, 1, 1)));
+      }, throwsException);
+    });
 
+    test('filters month and year and updates totals after edit and delete', () {
+      final service = TransactionService();
+      service.addTransaction(expense(1, 100, 1, DateTime(2026, 1, 1)));
+      service.addTransaction(expense(2, 20, 1, DateTime(2026, 2, 1)));
+      service.addTransaction(expense(3, 30, 1, DateTime(2027, 1, 1)));
+      expect(service.getMonthlyTransactions(1, 2026), hasLength(1));
+      service.editTransaction(expense(1, 150, 5, DateTime(2026, 2, 2)));
+      expect(service.getTotalExpenses(1, 2026), 0);
+      expect(service.getTotalExpenses(2, 2026), 170);
+      expect(service.getMonthlyTransactions(2, 2026).first.categoryId, 5);
+      expect(service.getMonthlyTransactions(2, 2026).last.categoryId, 1);
+      service.deleteTransaction(1);
+      expect(service.getTotalExpenses(2, 2026), 20);
+      expect(service.getTotalExpenses(1, 2027), 30);
+    });
+
+    test('rejects edits and deletes for missing transactions', () {
+      final service = TransactionService();
+      expect(() {
+        service.editTransaction(expense(1, 10, 1, DateTime(2026, 1, 1)));
+      }, throwsException);
+      expect(() {
         service.deleteTransaction(1);
-
-        expect(service.getTransactions(), isEmpty);
-      });
-
-      test('Rejects a missing transaction', () {
-        expect(
-          () => TransactionService().deleteTransaction(1),
-          throwsException,
-        );
-      });
-    });
-
-    group('getTransactions', () {
-      test('Returns all added transactions', () {
-        final service = TransactionService();
-        service.addTransaction(createTransaction());
-        service.addTransaction(createTransaction(id: 2, description: 'Salary'));
-
-        expect(service.getTransactions().map((item) => item.id), [1, 2]);
-      });
+      }, throwsException);
     });
   });
 }

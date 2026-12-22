@@ -1,4 +1,4 @@
-enum BudgetType { needs, wants, savings }
+enum BudgetType { spending, needs, wants, savings }
 
 class Category {
   final int id;
