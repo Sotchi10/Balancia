@@ -1,15 +1,37 @@
+import '../data/default_categories.dart';
 import '../models/category.dart';
 
 class CategoryService {
-  final List<Category> _categories = [
-    Category(id: 1, name: 'Food', budgetType: BudgetType.needs),
-    Category(id: 2, name: 'Rent', budgetType: BudgetType.needs),
-    Category(id: 3, name: 'Transportation', budgetType: BudgetType.needs),
-    Category(id: 4, name: 'Shopping', budgetType: BudgetType.wants),
-    Category(id: 5, name: 'Entertainment', budgetType: BudgetType.wants),
-    Category(id: 6, name: 'Healthcare', budgetType: BudgetType.needs),
-    Category(id: 7, name: 'Education', budgetType: BudgetType.needs),
-  ];
+  final List<Category> _categories = createDefaultCategories();
+
+  Category createCategory({
+    required String name,
+    required BudgetType budgetType,
+  }) {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) {
+      throw ArgumentError('Enter a category name.');
+    }
+    final normalizedName = trimmedName.toLowerCase();
+    if (_categories.any(
+      (category) => category.name.trim().toLowerCase() == normalizedName,
+    )) {
+      throw ArgumentError('A category with that name already exists.');
+    }
+
+    final ids = _categories.map((category) => category.id).toSet();
+    var id = _categories.length + 1;
+    while (ids.contains(id)) {
+      id++;
+    }
+    final category = Category(
+      id: id,
+      name: trimmedName,
+      budgetType: budgetType,
+    );
+    addCategory(category);
+    return category;
+  }
 
   void addCategory(Category category) {
     if (category.id <= 0 ||

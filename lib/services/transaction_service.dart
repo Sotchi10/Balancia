@@ -108,6 +108,15 @@ class TransactionService {
     return List<Transaction>.from(_transactions);
   }
 
+  int nextTransactionId() {
+    final ids = _transactions.map((transaction) => transaction.id).toSet();
+    var id = _transactions.length + 1;
+    while (ids.contains(id)) {
+      id++;
+    }
+    return id;
+  }
+
   void _validateTransaction(Transaction transaction) {
     if (transaction.id <= 0) {
       throw Exception('Transaction ID must be positive.');
@@ -119,6 +128,9 @@ class TransactionService {
       throw Exception('Amount must be greater than zero.');
     }
     final cents = transaction.amount * 100;
+    if (cents > 9007199254740991) {
+      throw Exception('Amount is too large.');
+    }
     if ((cents - cents.round()).abs() > 0.000001) {
       throw Exception('Amount must have at most two decimal places.');
     }

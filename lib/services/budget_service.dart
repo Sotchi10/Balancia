@@ -6,13 +6,13 @@ import 'transaction_service.dart';
 
 class BudgetService {
   final TransactionService _transactions;
-  final SavingsService _savings;
+  final SavingsService? _savings;
   final Map<String, Budget> _budgets = {};
 
-  BudgetService(this._transactions, this._savings);
+  BudgetService(this._transactions, [this._savings]);
 
   void setBudget(Budget budget) {
-    _validateBudget(budget);
+    validateBudget(budget);
     _budgets[_key(budget.month, budget.year)] = budget;
   }
 
@@ -55,28 +55,34 @@ class BudgetService {
       needsPercent: needsPercent ?? budget.needsPercent,
       wantsPercent: wantsPercent ?? budget.wantsPercent,
       savingsPercent: savingsPercent ?? budget.savingsPercent,
+      isCustom: budget.isCustom,
     );
     setBudget(updated);
     return updated;
   }
 
   Map<BudgetType, double> calculateAllocations(int month, int year) {
-    final budget = getBudget(month, year);
-    final income = _transactions.getTotalIncome(month, year);
-    if (budget.rule == BudgetRule.spendingSavings) {
-      final spending = _money(income * budget.spendingPercent / 100);
-      return {
-        BudgetType.spending: spending,
-        BudgetType.savings: _money(income - spending),
-      };
+    return allocate(
+      getBudget(month, year),
+      _transactions.getTotalIncome(month, year),
+    );
+  }
+
+  Map<BudgetType, double> allocate(Budget budget, double income) {
+    validateBudget(budget);
+    final incomeCents = (income * 100).round();
+    final allocations = <BudgetType, double>{};
+    var runningPercent = 0.0;
+    var allocatedCents = 0;
+    for (final entry in budget.percentages.entries) {
+      runningPercent += entry.value;
+      final runningCents = entry.key == BudgetType.savings
+          ? incomeCents
+          : (incomeCents * (runningPercent / 100)).round();
+      allocations[entry.key] = (runningCents - allocatedCents) / 100;
+      allocatedCents = runningCents;
     }
-    final needs = _money(income * budget.needsPercent / 100);
-    final wants = _money(income * budget.wantsPercent / 100);
-    return {
-      BudgetType.needs: needs,
-      BudgetType.wants: wants,
-      BudgetType.savings: _money(income - needs - wants),
-    };
+    return allocations;
   }
 
   Map<BudgetType, double> getActualSpending(int month, int year) {
@@ -107,7 +113,8 @@ class BudgetService {
 
   Map<BudgetType, double> getActualGroupAmounts(int month, int year) {
     final actual = getActualSpending(month, year);
-    actual[BudgetType.savings] = _savings.getTotalContributions(month, year);
+    actual[BudgetType.savings] =
+        _savings?.getTotalContributions(month, year) ?? 0;
     return actual;
   }
 
@@ -158,7 +165,7 @@ class BudgetService {
     category.spendingLimit = limit;
   }
 
-  void _validateBudget(Budget budget) {
+  void validateBudget(Budget budget) {
     _validatePeriod(budget.month, budget.year);
     final percentages = [
       budget.spendingPercent,

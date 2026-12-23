@@ -49,6 +49,20 @@ void main() {
       });
     });
 
+    test('allocates a single cent once across three groups', () {
+      final budget = Budget(
+        month: 1,
+        year: 2026,
+        wantsPercent: 50,
+        savingsPercent: 0,
+      );
+      expect(budgets.allocate(budget, 0.01), {
+        BudgetType.needs: 0.01,
+        BudgetType.wants: 0,
+        BudgetType.savings: 0,
+      });
+    });
+
     test('customizes three groups and two groups', () {
       budgets.setBudget(Budget(month: 1, year: 2026));
       budgets.updateBudget(

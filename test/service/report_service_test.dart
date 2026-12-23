@@ -86,7 +86,7 @@ void main() {
       expect(budgets.calculateAllocations(1, 2026)[BudgetType.savings], 250);
       expect(budgets.getRemainingBudgets(1, 2026)[BudgetType.spending], 570);
       expect(reports.getTotalSavings(1, 2026), 100);
-      expect(reports.getAvailableBalance(1, 2026), 720);
+      expect(reports.getAvailableBalance(1, 2026), 570);
       expect(reports.getTotalFinancialBalance(1, 2026), 820);
       expect(
         reports.getBudgetVersusActual(1, 2026)[BudgetType.savings]!['actual'],
@@ -102,8 +102,9 @@ void main() {
       expect(reports.getSpendingByGroup(1, 2026)[BudgetType.needs], 130);
       expect(reports.getSpendingByGroup(1, 2026)[BudgetType.wants], 50);
       expect(reports.getExpensesByCategory(1, 2026), {1: 100, 5: 50, 3: 30});
-      expect(reports.getAvailableBalance(1, 2026), 720);
+      expect(reports.getAvailableBalance(1, 2026), 620);
       expect(reports.getMonthlySummary(1, 2026)['actualSavings'], 100);
+      expect(reports.getMonthlySummary(1, 2026)['plannedSavings'], 200);
     });
 
     test('edits and deletions change reports without double counting', () {
@@ -124,7 +125,7 @@ void main() {
       expect(reports.getSpendingByGroup(1, 2026)[BudgetType.wants], 200);
       transactions.deleteTransaction(2);
       expect(reports.getTotalExpenses(1, 2026), 80);
-      expect(reports.getAvailableBalance(1, 2026), 820);
+      expect(reports.getAvailableBalance(1, 2026), 720);
       expect(reports.getTotalSavings(1, 2026), 100);
     });
 
@@ -152,6 +153,7 @@ void main() {
       expect(reports.getTotalIncome(1, 2026), 1000);
       expect(reports.getTotalIncome(2, 2026), 500);
       expect(reports.getTotalIncome(1, 2027), 300);
+      expect(reports.getAvailableBalance(1, 2027), 300);
       expect(reports.getTotalIncome(3, 2026), 0);
       expect(reports.getTotalExpenses(3, 2026), 0);
       expect(reports.getTotalSavings(3, 2026), 0);

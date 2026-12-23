@@ -1,11 +1,11 @@
 {
-    "name": "balancia",
-    "short_name": "balancia",
+    "name": "Balancia",
+    "short_name": "Balancia",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F7F7F2",
+    "theme_color": "#F7F7F2",
+    "description": "Balancia personal budgeting app.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

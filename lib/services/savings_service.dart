@@ -145,6 +145,9 @@ class SavingsService {
 
   void _validateCents(double amount) {
     final cents = amount * 100;
+    if (cents > 9007199254740991) {
+      throw Exception('Amount is too large.');
+    }
     if ((cents - cents.round()).abs() > 0.000001) {
       throw Exception('Amount must have at most two decimal places.');
     }
