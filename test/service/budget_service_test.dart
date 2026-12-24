@@ -2,7 +2,6 @@ import 'package:balancia/models/budget.dart';
 import 'package:balancia/models/category.dart';
 import 'package:balancia/models/transaction.dart';
 import 'package:balancia/services/budget_service.dart';
-import 'package:balancia/services/savings_service.dart';
 import 'package:balancia/services/transaction_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,7 +12,7 @@ void main() {
 
     setUp(() {
       transactions = TransactionService();
-      budgets = BudgetService(transactions, SavingsService());
+      budgets = BudgetService(transactions);
       transactions.addTransaction(
         Transaction(
           id: 1,

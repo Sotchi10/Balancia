@@ -1,15 +1,13 @@
 import '../models/category.dart';
 import '../models/transaction.dart';
 import 'budget_service.dart';
-import 'savings_service.dart';
 import 'transaction_service.dart';
 
 class ReportService {
   final TransactionService _transactions;
   final BudgetService _budgets;
-  final SavingsService? _savings;
 
-  ReportService(this._transactions, this._budgets, [this._savings]);
+  ReportService(this._transactions, this._budgets);
 
   double getTotalIncome(int month, int year) {
     return _transactions.getTotalIncome(month, year);
@@ -17,10 +15,6 @@ class ReportService {
 
   double getTotalExpenses(int month, int year) {
     return _transactions.getTotalExpenses(month, year);
-  }
-
-  double getTotalSavings(int month, int year) {
-    return _savings?.getTotalContributions(month, year) ?? 0;
   }
 
   double getPlannedSavings(int month, int year) {
@@ -82,7 +76,6 @@ class ReportService {
     final summary = <String, Object>{
       'income': getTotalIncome(month, year),
       'expenses': getTotalExpenses(month, year),
-      'actualSavings': getTotalSavings(month, year),
       'plannedSavings': getPlannedSavings(month, year),
       'availableBalance': getAvailableBalance(month, year),
       'totalFinancialBalance': getTotalFinancialBalance(month, year),

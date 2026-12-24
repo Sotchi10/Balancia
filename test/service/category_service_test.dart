@@ -4,7 +4,6 @@ import 'package:balancia/models/transaction.dart';
 import 'package:balancia/services/budget_service.dart';
 import 'package:balancia/services/category_service.dart';
 import 'package:balancia/services/report_service.dart';
-import 'package:balancia/services/savings_service.dart';
 import 'package:balancia/services/transaction_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,9 +38,8 @@ void main() {
 
     test('sums one category and classifies it under either rule', () {
       final transactions = TransactionService();
-      final savings = SavingsService();
-      final budgets = BudgetService(transactions, savings);
-      final reports = ReportService(transactions, budgets, savings);
+      final budgets = BudgetService(transactions);
+      final reports = ReportService(transactions, budgets);
       transactions.addTransaction(
         Transaction(
           id: 1,

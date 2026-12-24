@@ -1,15 +1,13 @@
 import '../models/budget.dart';
 import '../models/category.dart';
 import '../models/transaction.dart';
-import 'savings_service.dart';
 import 'transaction_service.dart';
 
 class BudgetService {
   final TransactionService _transactions;
-  final SavingsService? _savings;
   final Map<String, Budget> _budgets = {};
 
-  BudgetService(this._transactions, [this._savings]);
+  BudgetService(this._transactions);
 
   void setBudget(Budget budget) {
     validateBudget(budget);
@@ -113,8 +111,7 @@ class BudgetService {
 
   Map<BudgetType, double> getActualGroupAmounts(int month, int year) {
     final actual = getActualSpending(month, year);
-    actual[BudgetType.savings] =
-        _savings?.getTotalContributions(month, year) ?? 0;
+    actual[BudgetType.savings] = 0;
     return actual;
   }
 

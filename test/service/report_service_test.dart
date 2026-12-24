@@ -1,26 +1,21 @@
 import 'package:balancia/models/budget.dart';
 import 'package:balancia/models/category.dart';
-import 'package:balancia/models/savings_contribution.dart';
-import 'package:balancia/models/savings_goal.dart';
 import 'package:balancia/models/transaction.dart';
 import 'package:balancia/services/budget_service.dart';
 import 'package:balancia/services/report_service.dart';
-import 'package:balancia/services/savings_service.dart';
 import 'package:balancia/services/transaction_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ReportService workflows', () {
     late TransactionService transactions;
-    late SavingsService savings;
     late BudgetService budgets;
     late ReportService reports;
 
     setUp(() {
       transactions = TransactionService();
-      savings = SavingsService();
-      budgets = BudgetService(transactions, savings);
-      reports = ReportService(transactions, budgets, savings);
+      budgets = BudgetService(transactions);
+      reports = ReportService(transactions, budgets);
       transactions.addTransaction(
         Transaction(
           id: 1,
@@ -60,18 +55,9 @@ void main() {
           date: DateTime(2026, 1, 4),
         ),
       );
-      savings.addGoal(SavingsGoal(id: 1, name: 'Emergency', targetAmount: 500));
-      savings.addContribution(
-        SavingsContribution(
-          id: 1,
-          goalId: 1,
-          amount: 100,
-          date: DateTime(2026, 1, 5),
-        ),
-      );
     });
 
-    test('scenario 1: 75/25 keeps planned and actual savings separate', () {
+    test('scenario 1: 75/25 reserves planned savings before spending', () {
       budgets.setBudget(
         Budget(
           month: 1,
@@ -85,13 +71,14 @@ void main() {
       expect(budgets.calculateAllocations(1, 2026)[BudgetType.spending], 750);
       expect(budgets.calculateAllocations(1, 2026)[BudgetType.savings], 250);
       expect(budgets.getRemainingBudgets(1, 2026)[BudgetType.spending], 570);
-      expect(reports.getTotalSavings(1, 2026), 100);
+      expect(reports.getPlannedSavings(1, 2026), 250);
       expect(reports.getAvailableBalance(1, 2026), 570);
       expect(reports.getTotalFinancialBalance(1, 2026), 820);
-      expect(
-        reports.getBudgetVersusActual(1, 2026)[BudgetType.savings]!['actual'],
-        100,
-      );
+      expect(reports.getBudgetVersusActual(1, 2026)[BudgetType.savings], {
+        'allocated': 250,
+        'actual': 0,
+        'remaining': 250,
+      });
     });
 
     test('scenario 2: 50/30/20 classifies Needs and Wants', () {
@@ -103,7 +90,6 @@ void main() {
       expect(reports.getSpendingByGroup(1, 2026)[BudgetType.wants], 50);
       expect(reports.getExpensesByCategory(1, 2026), {1: 100, 5: 50, 3: 30});
       expect(reports.getAvailableBalance(1, 2026), 620);
-      expect(reports.getMonthlySummary(1, 2026)['actualSavings'], 100);
       expect(reports.getMonthlySummary(1, 2026)['plannedSavings'], 200);
     });
 
@@ -126,7 +112,7 @@ void main() {
       transactions.deleteTransaction(2);
       expect(reports.getTotalExpenses(1, 2026), 80);
       expect(reports.getAvailableBalance(1, 2026), 720);
-      expect(reports.getTotalSavings(1, 2026), 100);
+      expect(reports.getPlannedSavings(1, 2026), 200);
     });
 
     test('separates another month and year and reports an empty month', () {
@@ -156,7 +142,7 @@ void main() {
       expect(reports.getAvailableBalance(1, 2027), 300);
       expect(reports.getTotalIncome(3, 2026), 0);
       expect(reports.getTotalExpenses(3, 2026), 0);
-      expect(reports.getTotalSavings(3, 2026), 0);
+      expect(reports.getPlannedSavings(3, 2026), 0);
       expect(reports.getExpensesByCategory(3, 2026), isEmpty);
       final empty = reports.getMonthlySummary(3, 2026);
       expect(empty['income'], 0);
